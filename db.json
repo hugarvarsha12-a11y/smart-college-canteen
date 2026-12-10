@@ -1,0 +1,117 @@
+{
+  "menu": [
+    {
+      "id": 1,
+      "name": "Masala Dosa",
+      "category": "Breakfast",
+      "price": 40,
+      "emoji": "🥞",
+      "description": "Crispy dosa with potato masala",
+      "available": true
+    },
+    {
+      "id": 2,
+      "name": "Veg Sandwich",
+      "category": "Snacks",
+      "price": 35,
+      "emoji": "🥪",
+      "description": "Fresh vegetable sandwich",
+      "available": true
+    },
+    {
+      "id": 3,
+      "name": "Idli (2 pcs)",
+      "category": "Breakfast",
+      "price": 25,
+      "emoji": "🍘",
+      "description": "Soft idlis with chutney",
+      "available": true
+    },
+    {
+      "id": 4,
+      "name": "Veg Fried Rice",
+      "category": "Lunch",
+      "price": 60,
+      "emoji": "🍚",
+      "description": "Vegetable fried rice",
+      "available": true
+    },
+    {
+      "id": 5,
+      "name": "Samosa",
+      "category": "Snacks",
+      "price": 20,
+      "emoji": "🥟",
+      "description": "Crispy potato samosa",
+      "available": true
+    },
+    {
+      "id": 6,
+      "name": "Tea",
+      "category": "Drinks",
+      "price": 12,
+      "emoji": "☕",
+      "description": "Hot tea",
+      "available": true
+    }
+  ],
+  "orders": [
+    {
+      "id": "SC2471066770",
+      "qrToken": "SC2471066770",
+      "studentName": "varsha",
+      "studentUsn": "1VI25CS408",
+      "items": [
+        {
+          "id": 4,
+          "name": "Veg Fried Rice",
+          "price": 60,
+          "quantity": 1
+        },
+        {
+          "id": 6,
+          "name": "Tea",
+          "price": 12,
+          "quantity": 2
+        }
+      ],
+      "total": 84,
+      "status": "Placed",
+      "paymentMethod": "cash",
+      "paymentStatus": "Pay on collection",
+      "createdAt": "2026-12-10T17:45:10.667Z"
+    },
+    {
+      "id": "SC2458041038",
+      "qrToken": "SC2458041038",
+      "studentName": "varsha",
+      "studentUsn": "1VI25CS408",
+      "items": [
+        {
+          "id": 1,
+          "name": "Masala Dosa",
+          "price": 40,
+          "quantity": 1
+        },
+        {
+          "id": 3,
+          "name": "Idli (2 pcs)",
+          "price": 25,
+          "quantity": 1
+        },
+        {
+          "id": 5,
+          "name": "Samosa",
+          "price": 20,
+          "quantity": 1
+        }
+      ],
+      "total": 85,
+      "status": "Placed",
+      "paymentMethod": "upi",
+      "paymentStatus": "Awaiting UPI confirmation",
+      "createdAt": "2026-12-10T17:43:00.410Z"
+    }
+  ],
+  "users": []
+}

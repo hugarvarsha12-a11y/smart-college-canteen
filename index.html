@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart College Canteen</title><link rel="stylesheet" href="style.css">
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="brand-icon">🍽️</span><div><b>Smart College Canteen</b><small>Order smart. Save time.</small></div></div>
+  <nav><button class="nav-btn active" data-view="student">Student</button><button class="nav-btn" data-view="admin">Admin</button></nav>
+</header>
+<main>
+  <section id="studentView">
+    <div class="hero"><div><span class="eyebrow">CAMPUS FOOD, MADE SIMPLE</span><h1>Your break.<br><span>Your food.</span> Your time.</h1><p>Order ahead, track your food and collect it using your QR code.</p></div><div class="hero-art">🥗<span>🥤</span></div></div>
+    <div id="studentLogin" class="panel login-panel"><div><h2>Student Login</h2><p class="muted">Enter your name and college USN to continue.</p></div><form id="loginForm" class="login-fields"><input id="studentName" placeholder="Student name" required><input id="studentUsn" placeholder="USN (e.g. 1VI25CS408)" required><button class="primary">Continue to menu</button></form></div>
+    <div id="studentApp" hidden>
+      <div class="welcome-row"><div><h2 id="welcomeText">Today's Menu</h2><p class="muted">Choose your favourites.</p></div><div><button id="myOrdersBtn" class="secondary">My Orders</button><button id="studentLogout" class="text-btn">Logout</button></div></div>
+      <div class="content-grid"><section><div class="section-head"><h2>Today's Menu</h2><span class="muted">Freshly prepared</span></div><div id="menuGrid" class="menu-grid"></div></section>
+      <aside class="panel cart-panel"><div class="section-head"><h2>Your Cart</h2><span id="cartCount" class="count">0</span></div><div id="cartItems" class="cart-items"><p class="muted">Your cart is empty.</p></div><div class="cart-total"><span>Total</span><b id="cartTotal">₹0</b></div><button id="checkoutBtn" class="primary full" disabled>Proceed to payment</button><p class="tiny muted">You can pay by UPI or cash when collecting your order.</p></aside></div>
+      <section id="ordersSection" class="panel orders-panel" hidden><div class="section-head"><h2>My Orders</h2><button id="closeOrders" class="text-btn">Close</button></div><div id="myOrders"></div></section>
+    </div>
+  </section>
+  <section id="adminView" hidden>
+    <div class="admin-heading"><span class="eyebrow">CANTEEN MANAGEMENT</span><h1>Admin Dashboard</h1><p class="muted">Manage incoming orders, payments and QR pickups.</p></div>
+    <div id="adminLogin" class="panel admin-login"><h2>Admin Login</h2><form id="adminLoginForm"><input id="adminUsername" placeholder="Username" value="admin" required><input id="adminPassword" placeholder="Password" type="password" required><button class="primary">Login</button></form><p class="tiny muted">Demo login: admin / admin123. Change before deployment.</p></div>
+    <div id="adminApp" hidden>
+      <div class="admin-actions"><div><h2>Incoming Orders</h2><p class="muted">Update each order as it moves through the kitchen.</p></div><div><button id="scanToggle" class="primary">📷 Scan pickup QR</button><button id="refreshOrders" class="secondary">Refresh</button><button id="adminLogout" class="text-btn">Logout</button></div></div>
+      <div id="scannerPanel" class="panel scanner-panel" hidden><div class="section-head"><h3>QR Code Scanner</h3><button id="stopScanner" class="text-btn">Close scanner</button></div><p class="muted">Allow camera access and scan the student's order QR code.</p><div id="reader"></div><form id="manualScanForm" class="manual-scan"><input id="manualToken" placeholder="Or enter order ID manually"><button class="secondary">Find order</button></form><div id="scanResult"></div></div>
+      <div class="stats" id="stats"></div><div id="adminOrders" class="admin-orders"></div>
+    </div>
+  </section>
+</main>
+<div id="paymentModal" class="modal" hidden><div class="modal-card"><button id="closePayment" class="modal-close">×</button><h2>Choose payment method</h2><p class="muted">Select how you want to pay for this order.</p><label class="payment-choice"><input type="radio" name="payment" value="upi" checked><span><b>UPI / Online</b><small>Scan UPI QR with your payment app</small></span><strong>📱</strong></label><label class="payment-choice"><input type="radio" name="payment" value="cash"><span><b>Cash on collection</b><small>Pay cash at the canteen counter</small></span><strong>💵</strong></label><button id="placeOrderBtn" class="primary full">Place order</button></div></div>
+<div id="successModal" class="modal" hidden><div class="modal-card success-card"><button id="closeSuccess" class="modal-close">×</button><div class="success-mark">✓</div><h2>Order placed!</h2><p id="successMessage" class="muted"></p><div id="upiPaymentArea"></div><h3>Your pickup QR code</h3><img id="pickupQr" class="qr-image" alt="Pickup QR code"><p class="tiny muted">Show this QR code to canteen staff when collecting your order.</p><button id="doneSuccess" class="primary full">Done</button></div></div>
+<div id="toast" class="toast"></div>
+<footer>Smart College Canteen System · Mini Project Demo</footer>
+<script src="app.js"></script>
+</body></html>
