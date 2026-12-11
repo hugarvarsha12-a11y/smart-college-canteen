@@ -36,6 +36,7 @@ function loadDB() {
   try {
     return JSON.parse(fs.readFileSync(DB_FILE, "utf8"));
   } catch (error) {
+    console.error("Database read error:", error);
     return { menu: [], orders: [], users: [] };
   }
 }
@@ -48,6 +49,7 @@ function makeId() {
   return "ORD" + Date.now().toString(36).toUpperCase();
 }
 
+// AUTHENTICATION
 function studentOnly(req, res, next) {
   if (!req.session.student) {
     return res.status(401).json({ error: "Please login as student" });
@@ -62,10 +64,19 @@ function adminOnly(req, res, next) {
   next();
 }
 
-// HOME PAGE AND STATIC FILES
+// STATIC FILES
 app.use(express.static(__dirname));
 
+// PAGE ROUTES
 app.get("/", (req, res) => {
+  res.redirect("/student");
+});
+
+app.get("/student", (req, res) => {
+  res.sendFile(path.join(__dirname, "index.html"));
+});
+
+app.get("/admin", (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
 
@@ -122,7 +133,9 @@ app.post("/api/admin/login", (req, res) => {
     username !== ADMIN_USER ||
     password !== ADMIN_PASSWORD
   ) {
-    return res.status(401).json({ error: "Invalid admin username or password" });
+    return res.status(401).json({
+      error: "Invalid admin username or password"
+    });
   }
 
   req.session.admin = true;
@@ -140,6 +153,7 @@ app.post("/api/logout", (req, res) => {
     if (error) {
       return res.status(500).json({ error: "Logout failed" });
     }
+
     res.clearCookie("connect.sid");
     res.json({ success: true });
   });
@@ -156,18 +170,30 @@ app.post("/api/orders", studentOnly, async (req, res) => {
       return res.status(400).json({ error: "Cart is empty" });
     }
 
+    if (!["upi", "cash"].includes(paymentMethod)) {
+      return res.status(400).json({ error: "Invalid payment method" });
+    }
+
     const items = [];
     let total = 0;
 
     for (const requested of requestedItems) {
-      const item = db.menu.find(
+      const item = (db.menu || []).find(
         food => Number(food.id) === Number(requested.id)
       );
 
       const quantity = Number(requested.quantity);
 
-      if (!item || !item.available || !Number.isInteger(quantity) || quantity < 1 || quantity > 50) {
-        return res.status(400).json({ error: "Invalid food item or quantity" });
+      if (
+        !item ||
+        !item.available ||
+        !Number.isInteger(quantity) ||
+        quantity < 1 ||
+        quantity > 50
+      ) {
+        return res.status(400).json({
+          error: "Invalid food item or quantity"
+        });
       }
 
       items.push({
@@ -219,8 +245,9 @@ app.post("/api/orders", studentOnly, async (req, res) => {
       upiQr,
       merchantUpiId: MERCHANT_UPI_ID
     });
+
   } catch (error) {
-    console.error(error);
+    console.error("Order error:", error);
     res.status(500).json({ error: "Could not create order" });
   }
 });
@@ -321,7 +348,9 @@ app.post("/api/admin/scan", adminOnly, (req, res) => {
   }
 
   if (order.status === "Collected") {
-    return res.status(400).json({ error: "This order is already collected" });
+    return res.status(400).json({
+      error: "This order is already collected"
+    });
   }
 
   if (order.status !== "Ready for Collection") {
@@ -352,7 +381,14 @@ app.use("/api", (req, res) => {
   res.status(404).json({ error: "API route not found" });
 });
 
+// GENERAL ERROR HANDLER
+app.use((error, req, res, next) => {
+  console.error("Server error:", error);
+  res.status(500).json({ error: "Internal server error" });
+});
+
 // START SERVER
 app.listen(PORT, () => {
   console.log("Smart College Canteen running on port " + PORT);
 });
+
