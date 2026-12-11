@@ -1,152 +1,654 @@
-const $ = (id) => document.getElementById(id);
+
+const $ = id => document.getElementById(id);
+
+let menu = [];
 let cart = {};
 let currentStudent = null;
 let scanner = null;
-let lastCreatedOrder = null;
+let toastTimer = null;
 
-function toast(message) {
-  $("toast").textContent = message;
-  $("toast").classList.add("show");
-  setTimeout(() => $("toast").classList.remove("show"), 2600);
-}
 async function api(url, options = {}) {
   const response = await fetch(url, {
-    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
-    credentials: "same-origin", ...options
+    credentials: "same-origin",
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {})
+    },
+    ...options
   });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "Something went wrong.");
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error || "Something went wrong");
+  }
+
   return data;
 }
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+function money(value) {
+  return "₹" + Number(value || 0).toFixed(2);
+}
+
+function showToast(message) {
+  const toast = $("toast");
+  if (!toast) return;
+
+  toast.textContent = message;
+  toast.classList.add("show");
+
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.classList.remove("show");
+  }, 3000);
+}
+
 function showView(view) {
   $("studentView").hidden = view !== "student";
   $("adminView").hidden = view !== "admin";
-  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === view));
-}
-document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
 
-async function checkStudent() {
-  const data = await api("/api/student/me");
-  currentStudent = data.student;
-  $("studentLogin").hidden = !!currentStudent;
-  $("studentApp").hidden = !currentStudent;
-  if (currentStudent) {
-    $("welcomeText").textContent = `Hello, ${currentStudent.name}!`;
-    await renderMenu();
-    await loadMyOrders();
+  document.querySelectorAll(".nav-btn").forEach(button => {
+    button.classList.toggle(
+      "active",
+      button.dataset.view === view
+    );
+  });
+
+  if (view === "admin") checkAdmin();
+}
+
+document.querySelectorAll(".nav-btn").forEach(button => {
+  button.addEventListener("click", () => {
+    showView(button.dataset.view);
+  });
+});
+
+// LOAD FOOD MENU
+async function loadMenu() {
+  try {
+    menu = await api("/api/menu");
+    renderMenu();
+  } catch (error) {
+    console.error(error);
+    showToast("Menu loading failed: " + error.message);
   }
 }
-$("loginForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  try {
-    await api("/api/student/login", { method: "POST", body: JSON.stringify({ name: $("studentName").value, usn: $("studentUsn").value }) });
-    cart = {};
-    await checkStudent();
-    toast("Welcome! You can now order food.");
-  } catch (err) { toast(err.message); }
-});
-$("studentLogout").addEventListener("click", async () => {
-  await api("/api/logout", { method: "POST" }); currentStudent = null; cart = {}; await checkStudent();
-});
 
-async function renderMenu() {
-  const menu = await api("/api/menu");
-  $("menuGrid").innerHTML = menu.map(item => `
-    <article class="food-card">
-      <div class="food-emoji">${item.emoji}</div><div class="food-info">
-        <h3>${escapeHtml(item.name)}</h3><p>${escapeHtml(item.description)}</p>
-        <div class="food-bottom"><b>₹${item.price}</b><button class="add-btn" data-add="${item.id}" ${!item.available ? "disabled" : ""}>${item.available ? "Add +" : "Unavailable"}</button></div>
-      </div>
-    </article>`).join("");
-  document.querySelectorAll("[data-add]").forEach(btn => btn.addEventListener("click", () => {
-    const id = Number(btn.dataset.add); cart[id] = (cart[id] || 0) + 1; renderCart();
-  }));
+// DISPLAY FOOD WITH REAL PHOTOS
+function renderMenu() {
+  const grid = $("menuGrid");
+  if (!grid) return;
+
+  if (!menu.length) {
+    grid.innerHTML = "<p>No food items available.</p>";
+    return;
+  }
+
+  grid.innerHTML = menu
+    .filter(item => item.available)
+    .map(item => `
+      <article class="food-card">
+        <img
+          src="${escapeHTML(item.image || "")}"
+          alt="${escapeHTML(item.name)}"
+          loading="lazy"
+          onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+        >
+        <div class="food-fallback" style="display:none;font-size:45px;text-align:center;padding:35px;">
+          ${escapeHTML(item.emoji || "🍽️")}
+        </div>
+        <div class="food-info">
+          <span class="food-category">${escapeHTML(item.category)}</span>
+          <h3>${escapeHTML(item.name)}</h3>
+          <p>${escapeHTML(item.description)}</p>
+          <div class="food-bottom">
+            <b>${money(item.price)}</b>
+            <button class="primary" onclick="addToCart(${Number(item.id)})">
+              Add to Cart
+            </button>
+          </div>
+        </div>
+      </article>
+    `).join("");
 }
+
+// ADD TO CART
+function addToCart(id) {
+  const item = menu.find(food => food.id === id);
+
+  if (!item) return;
+
+  if (!cart[id]) {
+    cart[id] = 0;
+  }
+
+  cart[id]++;
+  renderCart();
+  showToast(item.name + " added to cart");
+}
+
+// CHANGE QUANTITY
+function changeQuantity(id, amount) {
+  if (!cart[id]) return;
+
+  cart[id] += amount;
+
+  if (cart[id] <= 0) {
+    delete cart[id];
+  }
+
+  renderCart();
+}
+
+// DISPLAY CART
 function renderCart() {
-  const entries = Object.entries(cart).filter(([,q]) => q > 0);
-  $("cartCount").textContent = entries.reduce((s,[,q]) => s + q, 0);
-  if (!entries.length) $("cartItems").innerHTML = '<p class="muted">Your cart is empty.</p>';
-  else $("cartItems").innerHTML = entries.map(([id,q]) => {
-    const item = window.menuCache?.find(x => x.id === Number(id));
-    return `<div class="cart-line"><div><b>${item ? escapeHtml(item.name) : "Food item"}</b><small>₹${item?.price || 0} each</small></div><div class="qty"><button data-minus="${id}">−</button><b>${q}</b><button data-plus="${id}">+</button></div></div>`;
-  }).join("");
-  const total = entries.reduce((sum,[id,q]) => sum + (window.menuCache?.find(x => x.id === Number(id))?.price || 0) * q, 0);
-  $("cartTotal").textContent = `₹${total}`;
-  $("checkoutBtn").disabled = !entries.length;
-  document.querySelectorAll("[data-minus]").forEach(b => b.onclick = () => { const id=b.dataset.minus; cart[id]--; if(cart[id]<=0) delete cart[id]; renderCart(); });
-  document.querySelectorAll("[data-plus]").forEach(b => b.onclick = () => { const id=b.dataset.plus; cart[id]++; renderCart(); });
-}
-const originalRenderMenu = renderMenu;
-renderMenu = async function() { const m = await api("/api/menu"); window.menuCache = m; $("menuGrid").innerHTML = m.map(item => `<article class="food-card"><div class="food-emoji">${item.emoji}</div><div class="food-info"><h3>${escapeHtml(item.name)}</h3><p>${escapeHtml(item.description)}</p><div class="food-bottom"><b>₹${item.price}</b><button class="add-btn" data-add="${item.id}" ${!item.available ? "disabled" : ""}>${item.available ? "Add +" : "Unavailable"}</button></div></div></article>`).join(""); document.querySelectorAll("[data-add]").forEach(btn => btn.onclick = () => { const id=Number(btn.dataset.add); cart[id]=(cart[id]||0)+1; renderCart(); }); };
-function escapeHtml(value) { return String(value).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+  const cartItems = $("cartItems");
+  if (!cartItems) return;
 
-$("checkoutBtn").addEventListener("click", () => { if (!Object.keys(cart).length) return; $("paymentModal").hidden = false; });
-$("closePayment").onclick = () => $("paymentModal").hidden = true;
-$("placeOrderBtn").onclick = async () => {
-  const paymentMethod = document.querySelector('input[name="payment"]:checked').value;
-  const items = Object.entries(cart).map(([id, quantity]) => ({ id: Number(id), quantity }));
-  $("placeOrderBtn").disabled = true;
+  const ids = Object.keys(cart);
+  let total = 0;
+  let count = 0;
+
+  if (!ids.length) {
+    cartItems.innerHTML = '<p class="muted">Your cart is empty.</p>';
+  } else {
+    cartItems.innerHTML = ids.map(id => {
+      const item = menu.find(food => food.id === Number(id));
+      if (!item) return "";
+
+      const quantity = cart[id];
+      const subtotal = item.price * quantity;
+
+      total += subtotal;
+      count += quantity;
+
+      return `
+        <div class="cart-item">
+          <div>
+            <b>${escapeHTML(item.name)}</b>
+            <small>${money(item.price)} × ${quantity}</small>
+          </div>
+          <div class="quantity-controls">
+            <button onclick="changeQuantity(${Number(id)}, -1)">−</button>
+            <span>${quantity}</span>
+            <button onclick="changeQuantity(${Number(id)}, 1)">+</button>
+          </div>
+          <b>${money(subtotal)}</b>
+        </div>
+      `;
+    }).join("");
+  }
+
+  $("cartCount").textContent = count;
+  $("cartTotal").textContent = money(total);
+  $("checkoutBtn").disabled = count === 0;
+}
+
+// STUDENT LOGIN
+$("loginForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const name = $("studentName").value.trim();
+  const usn = $("studentUsn").value.trim();
+
   try {
-    const data = await api("/api/orders", { method: "POST", body: JSON.stringify({ items, paymentMethod }) });
-    lastCreatedOrder = data.order; cart = {}; renderCart(); $("paymentModal").hidden = true;
-    $("successMessage").textContent = `Order ${data.order.id} · Total ₹${data.order.total} · ${data.order.paymentMethod === "upi" ? "UPI payment pending confirmation" : "Cash on collection"}.`;
-    $("pickupQr").src = data.pickupQr;
-    $("upiPaymentArea").innerHTML = data.upiQr ? `<div class="upi-box"><b>Pay ₹${data.order.total} using UPI</b><p class="tiny muted">Scan this payment QR using your UPI app. This demo does not automatically verify payment.</p><img src="${data.upiQr}" alt="UPI payment QR"><p class="tiny">UPI ID: ${escapeHtml(data.merchantUpiId)}</p></div>` : `<div class="upi-box">Please pay ₹${data.order.total} in cash at the canteen when collecting your order.</div>`;
-    $("successModal").hidden = false; await loadMyOrders();
-  } catch (err) { toast(err.message); }
-  finally { $("placeOrderBtn").disabled = false; }
-};
-$("closeSuccess").onclick = $("doneSuccess").onclick = () => $("successModal").hidden = true;
+    const result = await api("/api/student/login", {
+      method: "POST",
+      body: JSON.stringify({ name, usn })
+    });
 
-$("myOrdersBtn").onclick = async () => { $("ordersSection").hidden = false; await loadMyOrders(); $("ordersSection").scrollIntoView({ behavior: "smooth" }); };
-$("closeOrders").onclick = () => $("ordersSection").hidden = true;
-async function loadMyOrders() {
-  if (!currentStudent) return;
-  const orders = await api("/api/orders/mine");
-  $("myOrders").innerHTML = orders.length ? orders.map(o => `<div class="order-card"><div class="order-top"><b>${o.id}</b><span class="status">${escapeHtml(o.status)}</span></div><p>${o.items.map(i => `${escapeHtml(i.name)} × ${i.quantity}`).join(", ")}</p><div class="order-top"><span>Total: <b>₹${o.total}</b></span><span>${o.paymentMethod === "upi" ? "UPI" : "Cash"} · ${escapeHtml(o.paymentStatus)}</span></div><p class="tiny">Placed: ${new Date(o.createdAt).toLocaleString()}</p></div>`).join("") : '<p class="muted">No orders yet. Place your first order from the menu.</p>';
-}
-
-$("adminLoginForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  try { await api("/api/admin/login", { method:"POST", body:JSON.stringify({ username:$("adminUsername").value, password:$("adminPassword").value }) }); await checkAdmin(); toast("Admin login successful."); }
-  catch(err) { toast(err.message); }
+    currentStudent = result.student;
+    showStudentApp();
+    showToast("Login successful!");
+  } catch (error) {
+    showToast(error.message);
+  }
 });
-async function checkAdmin() {
-  const data = await api("/api/admin/me");
-  $("adminLogin").hidden = data.admin; $("adminApp").hidden = !data.admin;
-  if (data.admin) await loadAdminOrders();
-}
-$("adminLogout").onclick = async () => { await api("/api/logout",{method:"POST"}); await checkAdmin(); };
-$("refreshOrders").onclick = loadAdminOrders;
-async function loadAdminOrders() {
-  const orders = await api("/api/admin/orders");
-  $("stats").innerHTML = `<div class="stat"><b>${orders.length}</b><span>Total orders</span></div><div class="stat"><b>${orders.filter(o=>o.status==="Placed").length}</b><span>New orders</span></div><div class="stat"><b>${orders.filter(o=>o.status==="Ready for Collection").length}</b><span>Ready to collect</span></div>`;
-  $("adminOrders").innerHTML = orders.length ? orders.map(o => `<article class="admin-order"><div class="order-top"><h3>${o.id}</h3><span class="status">${escapeHtml(o.status)}</span></div><p><b>${escapeHtml(o.studentName)}</b> · ${escapeHtml(o.studentUsn)}</p><p>${o.items.map(i=>`${escapeHtml(i.name)} × ${i.quantity}`).join(", ")}</p><div class="order-top"><b>₹${o.total}</b><span>${o.paymentMethod === "upi" ? "UPI" : "Cash"} · ${escapeHtml(o.paymentStatus)}</span></div><div class="order-controls"><select data-status="${o.id}"><option ${o.status==="Placed"?"selected":""}>Placed</option>${["Accepted","Preparing","Ready for Collection","Collected","Rejected"].map(s=>`<option ${o.status===s?"selected":""}>${s}</option>`).join("")}</select><button class="secondary" data-update="${o.id}">Update status</button><select data-payment="${o.id}"><option ${o.paymentStatus==="Awaiting UPI confirmation"?"selected":""}>Awaiting UPI confirmation</option><option ${o.paymentStatus==="Paid"?"selected":""}>Paid</option><option ${o.paymentStatus==="Pay on collection"?"selected":""}>Pay on collection</option><option ${o.paymentStatus==="Payment not received"?"selected":""}>Payment not received</option></select><button class="secondary" data-payupdate="${o.id}">Update payment</button></div></article>`).join("") : '<div class="panel muted">No orders received yet.</div>';
-  document.querySelectorAll("[data-update]").forEach(b=>b.onclick=async()=>{try{await api(`/api/admin/orders/${b.dataset.update}/status`,{method:"POST",body:JSON.stringify({status:document.querySelector(`[data-status="${b.dataset.update}"]`).value})});toast("Order status updated.");await loadAdminOrders();}catch(e){toast(e.message);}});
-  document.querySelectorAll("[data-payupdate]").forEach(b=>b.onclick=async()=>{try{await api(`/api/admin/orders/${b.dataset.payupdate}/payment`,{method:"POST",body:JSON.stringify({paymentStatus:document.querySelector(`[data-payment="${b.dataset.payupdate}"]`).value})});toast("Payment status updated.");await loadAdminOrders();}catch(e){toast(e.message);}});
+
+function showStudentApp() {
+  $("studentLogin").hidden = true;
+  $("studentApp").hidden = false;
+
+  $("welcomeText").textContent =
+    "Welcome, " + currentStudent.name;
+
+  renderCart();
 }
 
-$("scanToggle").onclick = async () => {
-  $("scannerPanel").hidden = false; $("scanResult").innerHTML = "";
-  if (!window.Html5Qrcode) { toast("Scanner library could not load. Use manual order ID."); return; }
+// CHECK STUDENT SESSION
+async function checkStudent() {
+  try {
+    const result = await api("/api/student/me");
+
+    if (result.student) {
+      currentStudent = result.student;
+      showStudentApp();
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// STUDENT LOGOUT
+$("studentLogout").addEventListener("click", async () => {
+  try {
+    await api("/api/logout", { method: "POST" });
+
+    currentStudent = null;
+    cart = {};
+
+    $("studentApp").hidden = true;
+    $("studentLogin").hidden = false;
+    $("studentName").value = "";
+    $("studentUsn").value = "";
+
+    renderCart();
+    showToast("Logged out");
+  } catch (error) {
+    showToast(error.message);
+  }
+});
+
+// OPEN PAYMENT
+$("checkoutBtn").addEventListener("click", () => {
+  $("paymentModal").hidden = false;
+});
+
+$("closePayment").addEventListener("click", () => {
+  $("paymentModal").hidden = true;
+});
+
+// PLACE ORDER
+$("placeOrderBtn").addEventListener("click", async () => {
+  const paymentMethod = document.querySelector(
+    'input[name="payment"]:checked'
+  ).value;
+
+  const items = Object.entries(cart).map(([id, quantity]) => ({
+    id: Number(id),
+    quantity
+  }));
+
+  if (!items.length) {
+    showToast("Your cart is empty");
+    return;
+  }
+
+  const button = $("placeOrderBtn");
+  button.disabled = true;
+  button.textContent = "Please wait...";
+
+  try {
+    const result = await api("/api/orders", {
+      method: "POST",
+      body: JSON.stringify({ items, paymentMethod })
+    });
+
+    cart = {};
+    renderCart();
+
+    $("paymentModal").hidden = true;
+
+    $("successMessage").textContent =
+      "Order ID: " + result.order.id +
+      " | Total: " + money(result.order.total);
+
+    $("pickupQr").src = result.pickupQr;
+
+    if (result.upiQr) {
+      $("upiPaymentArea").innerHTML = `
+        <h3>UPI Payment QR</h3>
+        <img src="${result.upiQr}" class="qr-image" alt="UPI payment QR">
+        <p class="tiny muted">
+          UPI ID: ${escapeHTML(result.merchantUpiId)}
+        </p>
+        <p class="tiny muted">
+          Payment must be verified by canteen staff.
+        </p>
+      `;
+    } else {
+      $("upiPaymentArea").innerHTML =
+        "<p>Pay cash at the canteen counter.</p>";
+    }
+
+    $("successModal").hidden = false;
+    showToast("Order placed successfully!");
+  } catch (error) {
+    showToast(error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Place order";
+  }
+});
+
+// CLOSE SUCCESS
+function closeSuccess() {
+  $("successModal").hidden = true;
+}
+
+$("closeSuccess").addEventListener("click", closeSuccess);
+$("doneSuccess").addEventListener("click", closeSuccess);
+
+// MY ORDERS
+$("myOrdersBtn").addEventListener("click", loadMyOrders);
+
+async function loadMyOrders() {
+  try {
+    const orders = await api("/api/orders/mine");
+
+    $("ordersSection").hidden = false;
+
+    if (!orders.length) {
+      $("myOrders").innerHTML =
+        '<p class="muted">No orders yet.</p>';
+      return;
+    }
+
+    $("myOrders").innerHTML = orders.map(order => `
+      <div class="order-card">
+        <h3>Order ${escapeHTML(order.id)}</h3>
+        <p>Status: <b>${escapeHTML(order.status)}</b></p>
+        <p>Payment: ${escapeHTML(order.paymentStatus)}</p>
+        <p>Total: <b>${money(order.total)}</b></p>
+        <p>${order.items.map(item =>
+          escapeHTML(item.name) + " × " + item.quantity
+        ).join(", ")}</p>
+      </div>
+    `).join("");
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+
+$("closeOrders").addEventListener("click", () => {
+  $("ordersSection").hidden = true;
+});
+
+// ADMIN LOGIN
+$("adminLoginForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  try {
+    await api("/api/admin/login", {
+      method: "POST",
+      body: JSON.stringify({
+        username: $("adminUsername").value,
+        password: $("adminPassword").value
+      })
+    });
+
+    $("adminLogin").hidden = true;
+    $("adminApp").hidden = false;
+
+    await loadAdminOrders();
+    showToast("Admin login successful");
+  } catch (error) {
+    showToast(error.message);
+  }
+});
+
+// CHECK ADMIN SESSION
+async function checkAdmin() {
+  try {
+    const result = await api("/api/admin/me");
+
+    if (result.admin) {
+      $("adminLogin").hidden = true;
+      $("adminApp").hidden = false;
+      await loadAdminOrders();
+    } else {
+      $("adminLogin").hidden = false;
+      $("adminApp").hidden = true;
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// ADMIN LOGOUT
+$("adminLogout").addEventListener("click", async () => {
+  try {
+    await api("/api/logout", { method: "POST" });
+
+    $("adminLogin").hidden = false;
+    $("adminApp").hidden = true;
+
+    showToast("Admin logged out");
+  } catch (error) {
+    showToast(error.message);
+  }
+});
+
+// LOAD ADMIN ORDERS
+$("refreshOrders").addEventListener("click", loadAdminOrders);
+
+async function loadAdminOrders() {
+  try {
+    const orders = await api("/api/admin/orders");
+    renderAdminOrders(orders);
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+
+// DISPLAY ADMIN DASHBOARD
+function renderAdminOrders(orders) {
+  const container = $("adminOrders");
+
+  const totalOrders = orders.length;
+  const pending = orders.filter(
+    order => order.status === "Placed"
+  ).length;
+
+  const collected = orders.filter(
+    order => order.status === "Collected"
+  ).length;
+
+  $("stats").innerHTML = `
+    <div class="stat-card">
+      <h3>${totalOrders}</h3>
+      <p>Total Orders</p>
+    </div>
+    <div class="stat-card">
+      <h3>${pending}</h3>
+      <p>New Orders</p>
+    </div>
+    <div class="stat-card">
+      <h3>${collected}</h3>
+      <p>Collected</p>
+    </div>
+  `;
+
+  if (!orders.length) {
+    container.innerHTML =
+      '<p class="muted">No orders received yet.</p>';
+    return;
+  }
+
+  container.innerHTML = orders.map(order => `
+    <div class="order-card">
+      <h3>${escapeHTML(order.id)}</h3>
+
+      <p>
+        Student: ${escapeHTML(order.studentName)}
+        (${escapeHTML(order.studentUsn)})
+      </p>
+
+      <p>
+        Items:
+        ${order.items.map(item =>
+          escapeHTML(item.name) + " × " + item.quantity
+        ).join(", ")}
+      </p>
+
+      <p>Total: <b>${money(order.total)}</b></p>
+
+      <p>Order status: <b>${escapeHTML(order.status)}</b></p>
+      <p>Payment: <b>${escapeHTML(order.paymentStatus)}</b></p>
+
+      <label>Update order status</label>
+      <select onchange="updateOrderStatus('${escapeHTML(order.id)}', this.value)">
+        ${[
+          "Placed",
+          "Accepted",
+          "Preparing",
+          "Ready for Collection",
+          "Collected",
+          "Rejected"
+        ].map(status => `
+          <option value="${status}" ${order.status === status ? "selected" : ""}>
+            ${status}
+          </option>
+        `).join("")}
+      </select>
+
+      <label>Update payment</label>
+      <select onchange="updatePayment('${escapeHTML(order.id)}', this.value)">
+        ${[
+          "Awaiting UPI confirmation",
+          "Paid",
+          "Pay on collection",
+          "Payment not received"
+        ].map(status => `
+          <option value="${status}" ${order.paymentStatus === status ? "selected" : ""}>
+            ${status}
+          </option>
+        `).join("")}
+      </select>
+    </div>
+  `).join("");
+}
+
+// UPDATE ORDER STATUS
+async function updateOrderStatus(id, status) {
+  try {
+    await api("/api/admin/orders/" + encodeURIComponent(id) + "/status", {
+      method: "POST",
+      body: JSON.stringify({ status })
+    });
+
+    showToast("Order status updated");
+    await loadAdminOrders();
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+
+// UPDATE PAYMENT STATUS
+async function updatePayment(id, paymentStatus) {
+  try {
+    await api("/api/admin/orders/" + encodeURIComponent(id) + "/payment", {
+      method: "POST",
+      body: JSON.stringify({ paymentStatus })
+    });
+
+    showToast("Payment status updated");
+    await loadAdminOrders();
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+
+// QR SCANNER
+$("scanToggle").addEventListener("click", async () => {
+  $("scannerPanel").hidden = false;
+  $("scanResult").textContent = "";
+
+  if (!window.Html5Qrcode) {
+    showToast("QR scanner library could not load");
+    return;
+  }
+
   try {
     scanner = new Html5Qrcode("reader");
-    await scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 230, height: 230 } }, async decoded => {
-      await stopScanner(); await lookupQr(decoded);
-    }, () => {});
-  } catch (err) { toast("Camera unavailable. Check browser camera permission or enter order ID manually."); }
-};
-async function stopScanner() { if (scanner) { try { await scanner.stop(); await scanner.clear(); } catch(e) {} scanner = null; } }
-$("stopScanner").onclick = async () => { await stopScanner(); $("scannerPanel").hidden = true; };
-$("manualScanForm").addEventListener("submit", async e => { e.preventDefault(); await lookupQr($("manualToken").value); });
-async function lookupQr(token) {
-  try {
-    const data = await api("/api/admin/scan", { method:"POST", body:JSON.stringify({ token }) });
-    const o = data.order;
-    $("scanResult").innerHTML = `<div class="scan-found"><b>✓ Order verified</b><p><b>${o.id}</b> · ${escapeHtml(o.studentName)} (${escapeHtml(o.studentUsn)})</p><p>${o.items.map(i=>`${escapeHtml(i.name)} × ${i.quantity}`).join(", ")}</p><p>Total: ₹${o.total} · Status: ${escapeHtml(o.status)}</p><p>Payment: ${escapeHtml(o.paymentStatus)}</p></div>`;
-  } catch(err) { $("scanResult").innerHTML = `<p class="muted">${escapeHtml(err.message)}</p>`; }
+
+    await scanner.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: { width: 220, height: 220 } },
+      async decodedText => {
+        await stopScanner();
+        await scanOrder(decodedText);
+      },
+      () => {}
+    );
+  } catch (error) {
+    showToast("Camera unavailable. Enter order ID manually.");
+  }
+});
+
+async function stopScanner() {
+  if (scanner) {
+    try {
+      await scanner.stop();
+      await scanner.clear();
+    } catch (error) {
+      console.log(error);
+    }
+
+    scanner = null;
+  }
 }
-(async function init() {
-  try { await checkStudent(); await checkAdmin(); } catch(e) {}
-  renderCart();
-})();
+
+$("stopScanner").addEventListener("click", async () => {
+  await stopScanner();
+  $("scannerPanel").hidden = true;
+});
+
+async function scanOrder(token) {
+  try {
+    const result = await api("/api/admin/scan", {
+      method: "POST",
+      body: JSON.stringify({ token })
+    });
+
+    const order = result.order;
+
+    $("scanResult").innerHTML = `
+      <div class="order-card">
+        <h3>Order Found!</h3>
+        <p>Order ID: ${escapeHTML(order.id)}</p>
+        <p>Student: ${escapeHTML(order.studentName)}</p>
+        <p>Status: ${escapeHTML(order.status)}</p>
+        <p>Payment: ${escapeHTML(order.paymentStatus)}</p>
+      </div>
+    `;
+
+    showToast("Order found");
+  } catch (error) {
+    $("scanResult").textContent = error.message;
+    showToast(error.message);
+  }
+}
+
+// MANUAL ORDER ID SEARCH
+$("manualScanForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const token = $("manualToken").value.trim();
+
+  if (!token) {
+    showToast("Enter order ID");
+    return;
+  }
+
+  await scanOrder(token);
+});
+
+// START APPLICATION
+async function startApp() {
+  await loadMenu();
+  await checkStudent();
+}
+
+startApp();
+
