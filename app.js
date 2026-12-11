@@ -7,6 +7,26 @@ let currentStudent = null;
 let scanner = null;
 let toastTimer = null;
 
+// SEPARATE STUDENT AND ADMIN PAGES
+const currentPath = window.location.pathname.replace(/\/$/, "") || "/";
+const isAdminPage = currentPath === "/admin";
+
+function setupPages() {
+  const studentView = $("studentView");
+  const adminView = $("adminView");
+
+  if (studentView) studentView.hidden = isAdminPage;
+  if (adminView) adminView.hidden = !isAdminPage;
+
+  document.querySelectorAll(".nav-btn").forEach(link => {
+    const href = link.getAttribute("href");
+    link.classList.toggle(
+      "active",
+      href === (isAdminPage ? "/admin" : "/student")
+    );
+  });
+}
+
 async function api(url, options = {}) {
   const response = await fetch(url, {
     credentials: "same-origin",
@@ -53,26 +73,6 @@ function showToast(message) {
   }, 3000);
 }
 
-function showView(view) {
-  $("studentView").hidden = view !== "student";
-  $("adminView").hidden = view !== "admin";
-
-  document.querySelectorAll(".nav-btn").forEach(button => {
-    button.classList.toggle(
-      "active",
-      button.dataset.view === view
-    );
-  });
-
-  if (view === "admin") checkAdmin();
-}
-
-document.querySelectorAll(".nav-btn").forEach(button => {
-  button.addEventListener("click", () => {
-    showView(button.dataset.view);
-  });
-});
-
 // LOAD FOOD MENU
 async function loadMenu() {
   try {
@@ -84,7 +84,7 @@ async function loadMenu() {
   }
 }
 
-// DISPLAY FOOD WITH REAL PHOTOS
+// DISPLAY FOOD
 function renderMenu() {
   const grid = $("menuGrid");
   if (!grid) return;
@@ -125,12 +125,9 @@ function renderMenu() {
 // ADD TO CART
 function addToCart(id) {
   const item = menu.find(food => food.id === id);
-
   if (!item) return;
 
-  if (!cart[id]) {
-    cart[id] = 0;
-  }
+  if (!cart[id]) cart[id] = 0;
 
   cart[id]++;
   renderCart();
@@ -270,9 +267,16 @@ $("closePayment").addEventListener("click", () => {
 
 // PLACE ORDER
 $("placeOrderBtn").addEventListener("click", async () => {
-  const paymentMethod = document.querySelector(
+  const selectedPayment = document.querySelector(
     'input[name="payment"]:checked'
-  ).value;
+  );
+
+  if (!selectedPayment) {
+    showToast("Please select a payment method");
+    return;
+  }
+
+  const paymentMethod = selectedPayment.value;
 
   const items = Object.entries(cart).map(([id, quantity]) => ({
     id: Number(id),
@@ -323,6 +327,7 @@ $("placeOrderBtn").addEventListener("click", async () => {
 
     $("successModal").hidden = false;
     showToast("Order placed successfully!");
+
   } catch (error) {
     showToast(error.message);
   } finally {
@@ -365,6 +370,7 @@ async function loadMyOrders() {
         ).join(", ")}</p>
       </div>
     `).join("");
+
   } catch (error) {
     showToast(error.message);
   }
@@ -392,6 +398,7 @@ $("adminLoginForm").addEventListener("submit", async event => {
 
     await loadAdminOrders();
     showToast("Admin login successful");
+
   } catch (error) {
     showToast(error.message);
   }
@@ -410,7 +417,10 @@ async function checkAdmin() {
       $("adminLogin").hidden = false;
       $("adminApp").hidden = true;
     }
+
   } catch (error) {
+    $("adminLogin").hidden = false;
+    $("adminApp").hidden = true;
     console.error(error);
   }
 }
@@ -424,6 +434,7 @@ $("adminLogout").addEventListener("click", async () => {
     $("adminApp").hidden = true;
 
     showToast("Admin logged out");
+
   } catch (error) {
     showToast(error.message);
   }
@@ -446,6 +457,7 @@ function renderAdminOrders(orders) {
   const container = $("adminOrders");
 
   const totalOrders = orders.length;
+
   const pending = orders.filter(
     order => order.status === "Placed"
   ).length;
@@ -539,6 +551,7 @@ async function updateOrderStatus(id, status) {
 
     showToast("Order status updated");
     await loadAdminOrders();
+
   } catch (error) {
     showToast(error.message);
   }
@@ -554,6 +567,7 @@ async function updatePayment(id, paymentStatus) {
 
     showToast("Payment status updated");
     await loadAdminOrders();
+
   } catch (error) {
     showToast(error.message);
   }
@@ -581,6 +595,7 @@ $("scanToggle").addEventListener("click", async () => {
       },
       () => {}
     );
+
   } catch (error) {
     showToast("Camera unavailable. Enter order ID manually.");
   }
@@ -604,6 +619,7 @@ $("stopScanner").addEventListener("click", async () => {
   $("scannerPanel").hidden = true;
 });
 
+// SCAN ORDER
 async function scanOrder(token) {
   try {
     const result = await api("/api/admin/scan", {
@@ -624,6 +640,7 @@ async function scanOrder(token) {
     `;
 
     showToast("Order found");
+
   } catch (error) {
     $("scanResult").textContent = error.message;
     showToast(error.message);
@@ -646,9 +663,16 @@ $("manualScanForm").addEventListener("submit", async event => {
 
 // START APPLICATION
 async function startApp() {
-  await loadMenu();
-  await checkStudent();
+  setupPages();
+
+  if (isAdminPage) {
+    await checkAdmin();
+  } else {
+    await loadMenu();
+    await checkStudent();
+  }
 }
 
 startApp();
+
 
