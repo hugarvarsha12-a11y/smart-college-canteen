@@ -1,3 +1,4 @@
+
 {
   "menu": [
     {
@@ -7,111 +8,150 @@
       "price": 40,
       "emoji": "🥞",
       "description": "Crispy dosa with potato masala",
+      "image": "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?w=600",
       "available": true
     },
     {
       "id": 2,
+      "name": "Plain Dosa",
+      "category": "Breakfast",
+      "price": 30,
+      "emoji": "🥞",
+      "description": "Traditional crispy dosa",
+      "image": "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=600",
+      "available": true
+    },
+    {
+      "id": 3,
+      "name": "Idli",
+      "category": "Breakfast",
+      "price": 25,
+      "emoji": "🍘",
+      "description": "Soft idli with chutney",
+      "image": "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=600",
+      "available": true
+    },
+    {
+      "id": 4,
+      "name": "Vada",
+      "category": "Breakfast",
+      "price": 20,
+      "emoji": "🍩",
+      "description": "Crispy medu vada",
+      "image": "https://images.unsplash.com/photo-1606491956689-2ea866880c84?w=600",
+      "available": true
+    },
+    {
+      "id": 5,
       "name": "Veg Sandwich",
       "category": "Snacks",
       "price": 35,
       "emoji": "🥪",
       "description": "Fresh vegetable sandwich",
+      "image": "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=600",
       "available": true
     },
     {
-      "id": 3,
-      "name": "Idli (2 pcs)",
-      "category": "Breakfast",
-      "price": 25,
-      "emoji": "🍘",
-      "description": "Soft idlis with chutney",
+      "id": 6,
+      "name": "Veg Burger",
+      "category": "Snacks",
+      "price": 50,
+      "emoji": "🍔",
+      "description": "Veg burger with fresh vegetables",
+      "image": "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=600",
       "available": true
     },
     {
-      "id": 4,
+      "id": 7,
+      "name": "Veg Pizza",
+      "category": "Snacks",
+      "price": 80,
+      "emoji": "🍕",
+      "description": "Cheese and vegetable pizza",
+      "image": "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=600",
+      "available": true
+    },
+    {
+      "id": 8,
       "name": "Veg Fried Rice",
       "category": "Lunch",
       "price": 60,
       "emoji": "🍚",
       "description": "Vegetable fried rice",
+      "image": "https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=600",
       "available": true
     },
     {
-      "id": 5,
+      "id": 9,
+      "name": "Veg Noodles",
+      "category": "Lunch",
+      "price": 55,
+      "emoji": "🍜",
+      "description": "Hot vegetable noodles",
+      "image": "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=600",
+      "available": true
+    },
+    {
+      "id": 10,
+      "name": "Veg Pulao",
+      "category": "Lunch",
+      "price": 60,
+      "emoji": "🍛",
+      "description": "Flavourful vegetable pulao",
+      "image": "https://images.unsplash.com/photo-1512058564366-18510be2db19?w=600",
+      "available": true
+    },
+    {
+      "id": 11,
       "name": "Samosa",
       "category": "Snacks",
       "price": 20,
       "emoji": "🥟",
       "description": "Crispy potato samosa",
+      "image": "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=600",
       "available": true
     },
     {
-      "id": 6,
+      "id": 12,
+      "name": "Pani Puri",
+      "category": "Snacks",
+      "price": 30,
+      "emoji": "🥙",
+      "description": "Crispy puri with spicy water",
+      "image": "https://images.unsplash.com/photo-1606491956689-2ea866880c84?w=600",
+      "available": true
+    },
+    {
+      "id": 13,
+      "name": "Pav Bhaji",
+      "category": "Snacks",
+      "price": 50,
+      "emoji": "🍲",
+      "description": "Mumbai style pav bhaji",
+      "image": "https://images.unsplash.com/photo-1606491956689-2ea866880c84?w=600",
+      "available": true
+    },
+    {
+      "id": 14,
       "name": "Tea",
       "category": "Drinks",
       "price": 12,
       "emoji": "☕",
-      "description": "Hot tea",
+      "description": "Hot Indian tea",
+      "image": "https://images.unsplash.com/photo-1571934811356-5cc061b6821f?w=600",
+      "available": true
+    },
+    {
+      "id": 15,
+      "name": "Coffee",
+      "category": "Drinks",
+      "price": 20,
+      "emoji": "☕",
+      "description": "Fresh hot coffee",
+      "image": "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=600",
       "available": true
     }
   ],
-  "orders": [
-    {
-      "id": "SC2471066770",
-      "qrToken": "SC2471066770",
-      "studentName": "varsha",
-      "studentUsn": "1VI25CS408",
-      "items": [
-        {
-          "id": 4,
-          "name": "Veg Fried Rice",
-          "price": 60,
-          "quantity": 1
-        },
-        {
-          "id": 6,
-          "name": "Tea",
-          "price": 12,
-          "quantity": 2
-        }
-      ],
-      "total": 84,
-      "status": "Placed",
-      "paymentMethod": "cash",
-      "paymentStatus": "Pay on collection",
-      "createdAt": "2026-12-10T17:45:10.667Z"
-    },
-    {
-      "id": "SC2458041038",
-      "qrToken": "SC2458041038",
-      "studentName": "varsha",
-      "studentUsn": "1VI25CS408",
-      "items": [
-        {
-          "id": 1,
-          "name": "Masala Dosa",
-          "price": 40,
-          "quantity": 1
-        },
-        {
-          "id": 3,
-          "name": "Idli (2 pcs)",
-          "price": 25,
-          "quantity": 1
-        },
-        {
-          "id": 5,
-          "name": "Samosa",
-          "price": 20,
-          "quantity": 1
-        }
-      ],
-      "total": 85,
-      "status": "Placed",
-      "paymentMethod": "upi",
-      "paymentStatus": "Awaiting UPI confirmation",
-      "createdAt": "2026-12-10T17:43:00.410Z"
-    }
-  ],
+  "orders": [],
   "users": []
 }
