@@ -1,536 +1,393 @@
 
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+const express = require("express");
+const session = require("express-session");
+const fs = require("fs");
+const path = require("path");
+const QRCode = require("qrcode");
 
-:root {
-  --ink: #17251f;
-  --muted: #718078;
-  --green: #176b4b;
-  --green2: #e8f4ed;
-  --lime: #c9ef8a;
-  --line: #e5ebe7;
-  --paper: #f7faf7;
-  --white: #fff;
-  --orange: #f3a34b;
-  --red: #b84343;
-}
+const app = express();
+const PORT = process.env.PORT || 3000;
 
-* { box-sizing: border-box; }
-[hidden] { display: none !important; }
+const ADMIN_USER = process.env.ADMIN_USER || "admin";
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin123";
+const MERCHANT_UPI_ID = process.env.MERCHANT_UPI_ID || "merchant@upi";
+const MERCHANT_NAME = process.env.MERCHANT_NAME || "College Canteen";
 
-body {
-  margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: 'DM Sans', sans-serif;
-}
+const DB_FILE = path.join(__dirname, "db.json");
 
-button, input { font: inherit; }
-button { cursor: pointer; border: 0; }
+app.set("trust proxy", 1);
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
-.topbar {
-  min-height: 76px;
-  background: white;
-  border-bottom: 1px solid var(--line);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px max(calc((100% - 1160px)/2), 24px);
-  position: sticky;
-  top: 0;
-  z-index: 5;
-}
-
-.brand { display: flex; align-items: center; gap: 12px; }
-.brand-icon {
-  font-size: 30px;
-  background: var(--green2);
-  border-radius: 12px;
-  padding: 7px;
-}
-.brand b { font: 800 16px Manrope; }
-.brand small {
-  display: block;
-  color: var(--muted);
-  font-size: 11px;
-  margin-top: 3px;
-}
-
-nav { display: flex; gap: 8px; }
-.nav-btn {
-  padding: 10px 18px;
-  background: transparent;
-  border-radius: 30px;
-  color: var(--muted);
-  font-weight: 700;
-}
-.nav-btn.active { background: var(--green); color: white; }
-
-main {
-  max-width: 1160px;
-  margin: auto;
-  padding: 28px 24px 70px;
-}
-
-.hero {
-  background: #163e30;
-  color: white;
-  border-radius: 24px;
-  padding: 46px 58px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 245px;
-  overflow: hidden;
-}
-
-.eyebrow {
-  font-size: 10px;
-  letter-spacing: 2px;
-  font-weight: 800;
-  color: #9dd58e;
-}
-
-.hero h1, .admin-heading h1 {
-  font: 800 clamp(32px, 5vw, 52px)/1.12 Manrope;
-  margin: 13px 0;
-}
-.hero h1 span { color: var(--lime); }
-.hero p { color: #d0ded6; max-width: 410px; }
-
-.hero-art {
-  font-size: 105px;
-  position: relative;
-  transform: rotate(-9deg);
-  margin-right: 55px;
-}
-.hero-art span {
-  font-size: 55px;
-  position: absolute;
-  right: -50px;
-  bottom: -10px;
-}
-
-.panel {
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  padding: 22px;
-  box-shadow: 0 8px 30px #183c2810;
-}
-
-.login-panel {
-  margin: 22px 0;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 20px;
-}
-
-.login-panel h2, .panel h2 {
-  font: 800 21px Manrope;
-  margin: 0 0 5px;
-}
-
-.muted { color: var(--muted); font-size: 13px; }
-.login-fields { display: flex; gap: 9px; flex-wrap: wrap; }
-
-.input, input {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 12px 13px;
-  background: white;
-  min-width: 0;
-  outline: none;
-}
-input:focus {
-  border-color: #67a786;
-  box-shadow: 0 0 0 3px #176b4b14;
-}
-.login-fields input { width: 185px; }
-
-.primary, .secondary {
-  border-radius: 10px;
-  padding: 12px 17px;
-  font-weight: 700;
-}
-.primary { background: var(--green); color: white; }
-.primary:hover { background: #10563b; }
-.secondary { background: var(--green2); color: var(--green); }
-.text-btn { background: transparent; color: var(--muted); padding: 10px; }
-
-.welcome-row, .section-head, .admin-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.welcome-row { margin: 28px 0 17px; }
-
-.welcome-row h2, .section-head h2, .admin-actions h2 {
-  font: 800 23px Manrope;
-  margin: 0;
-}
-
-.content-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 330px;
-  gap: 22px;
-}
-
-.section-head { margin: 4px 0 15px; }
-.menu-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-
-/* FOOD CARDS AND PHOTOS */
-.food-card {
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  overflow: hidden;
-}
-
-.food-card img {
-  display: block;
-  width: 100%;
-  height: 180px;
-  object-fit: cover;
-  border-radius: 12px;
-  background: var(--green2);
-}
-
-.food-emoji {
-  width: 70px;
-  height: 70px;
-  border-radius: 15px;
-  background: #f0f6ed;
-  display: grid;
-  place-items: center;
-  font-size: 38px;
-  flex-shrink: 0;
-}
-
-.food-info { flex: 1; min-width: 0; }
-.food-info h3, .food-card h3 {
-  font: 700 15px Manrope;
-  margin: 5px 0;
-}
-.food-info p, .food-card p {
-  font-size: 12px;
-  color: var(--muted);
-  margin: 0 0 9px;
-}
-
-.food-bottom {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-.food-bottom b { font-size: 14px; }
-
-.add-btn, .food-card button {
-  background: var(--green);
-  color: white;
-  border-radius: 8px;
-  padding: 10px 14px;
-  font-size: 12px;
-  font-weight: 700;
-}
-.add-btn:hover, .food-card button:hover { background: #10563b; }
-
-.cart-panel {
-  height: max-content;
-  position: sticky;
-  top: 95px;
-}
-
-.count {
-  background: var(--green2);
-  color: var(--green);
-  border-radius: 20px;
-  padding: 4px 10px;
-  font-weight: 700;
-}
-
-.cart-items { margin: 18px 0; min-height: 80px; }
-.cart-line {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 13px;
-}
-.cart-line small {
-  display: block;
-  color: var(--muted);
-  margin-top: 4px;
-}
-
-.qty { display: flex; align-items: center; gap: 8px; }
-.qty button {
-  width: 24px;
-  height: 24px;
-  border-radius: 7px;
-  background: var(--green2);
-  color: var(--green);
-  font-weight: 800;
-}
-
-.cart-total {
-  border-top: 1px solid var(--line);
-  padding: 15px 0;
-  display: flex;
-  justify-content: space-between;
-}
-.cart-total b { font: 800 21px Manrope; }
-.full { width: 100%; }
-.tiny { font-size: 11px; line-height: 1.5; }
-
-.orders-panel { margin-top: 24px; }
-.order-card {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 15px;
-  margin: 12px 0;
-}
-.order-top {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.status {
-  display: inline-block;
-  padding: 5px 9px;
-  border-radius: 20px;
-  background: #edf4eb;
-  color: #326b43;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.admin-heading { padding: 25px 0; }
-.admin-heading h1 { margin: 7px 0; }
-.admin-login { max-width: 390px; }
-.admin-login form {
-  display: grid;
-  gap: 10px;
-  margin: 18px 0;
-}
-.admin-actions { margin: 25px 0; }
-.admin-actions > div:last-child {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  margin-bottom: 18px;
-}
-.stat {
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 17px;
-}
-.stat b {
-  font: 800 25px Manrope;
-  display: block;
-}
-.stat span { font-size: 12px; color: var(--muted); }
-
-.admin-orders { display: grid; gap: 12px; }
-.admin-order {
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 15px;
-  padding: 18px;
-}
-.admin-order h3 { margin: 0; font: 700 16px Manrope; }
-.admin-order p { font-size: 13px; color: var(--muted); }
-
-.order-controls {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 13px;
-}
-.order-controls select {
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  padding: 9px;
-}
-
-.scanner-panel { margin: 18px 0; }
-.scanner-panel h3 { margin: 0; }
-.scanner-panel #reader {
-  max-width: 420px;
-  margin: 12px auto;
-}
-.manual-scan {
-  display: flex;
-  gap: 8px;
-  max-width: 500px;
-  margin: 12px auto;
-}
-.manual-scan input { flex: 1; }
-.scan-found {
-  background: var(--green2);
-  padding: 14px;
-  border-radius: 12px;
-  margin-top: 12px;
-}
-
-.modal {
-  position: fixed;
-  inset: 0;
-  background: #10231dcc;
-  display: grid;
-  place-items: center;
-  padding: 18px;
-  z-index: 10;
-}
-.modal-card {
-  background: white;
-  border-radius: 20px;
-  padding: 28px;
-  max-width: 460px;
-  width: 100%;
-  position: relative;
-  max-height: 90vh;
-  overflow: auto;
-}
-.modal-card h2 {
-  font: 800 23px Manrope;
-  margin: 0 0 8px;
-}
-.modal-close {
-  position: absolute;
-  right: 17px;
-  top: 12px;
-  background: transparent;
-  font-size: 27px;
-  color: var(--muted);
-}
-.payment-choice {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 14px;
-  margin: 12px 0;
-  cursor: pointer;
-}
-.payment-choice input { accent-color: var(--green); }
-.payment-choice span { flex: 1; }
-.payment-choice small {
-  display: block;
-  color: var(--muted);
-  margin-top: 4px;
-}
-.payment-choice strong { font-size: 22px; }
-.modal-card > .primary { margin-top: 12px; }
-.success-card { text-align: center; }
-.success-mark {
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
-  background: var(--green2);
-  color: var(--green);
-  font-size: 30px;
-  display: grid;
-  place-items: center;
-  margin: 0 auto 15px;
-}
-.qr-image {
-  width: 190px;
-  height: 190px;
-  object-fit: contain;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 8px;
-}
-.upi-box {
-  background: #f5f8f4;
-  border-radius: 12px;
-  padding: 13px;
-  margin: 15px 0;
-}
-.upi-box img {
-  width: 150px;
-  height: 150px;
-  object-fit: contain;
-}
-
-.toast {
-  position: fixed;
-  bottom: 22px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #17251f;
-  color: white;
-  padding: 12px 18px;
-  border-radius: 10px;
-  display: none;
-  z-index: 20;
-  font-size: 13px;
-}
-.toast.show { display: block; }
-
-footer {
-  text-align: center;
-  color: #93a098;
-  padding: 20px;
-  font-size: 11px;
-}
-
-@media(max-width:800px) {
-  .content-grid { grid-template-columns: 1fr; }
-  .cart-panel { position: static; }
-  .login-panel {
-    align-items: flex-start;
-    flex-direction: column;
+app.use(session({
+  secret: process.env.SESSION_SECRET || "change-this-secret-before-production",
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 24 * 60 * 60 * 1000
   }
-  .hero { padding: 32px; }
-  .hero-art { font-size: 75px; margin-right: 35px; }
-  .admin-actions {
-    align-items: flex-start;
-    flex-direction: column;
+}));
+
+// DATABASE
+function loadDB() {
+  try {
+    return JSON.parse(fs.readFileSync(DB_FILE, "utf8"));
+  } catch (error) {
+    return { menu: [], orders: [], users: [] };
   }
 }
 
-@media(max-width:560px) {
-  main { padding: 18px 14px 50px; }
-  .topbar { padding: 0 14px; min-height: 68px; }
-  .brand b { font-size: 13px; }
-  .hero {
-    padding: 26px 22px;
-    min-height: 210px;
-  }
-  .hero-art { font-size: 54px; margin-right: 12px; }
-  .hero-art span {
-    font-size: 32px;
-    right: -24px;
-  }
-  .menu-grid { grid-template-columns: 1fr; }
-  .food-card img { height: 190px; }
-  .food-emoji { width: 62px; height: 62px; }
-  .login-fields { width: 100%; }
-  .login-fields input, .login-fields button { width: 100%; }
-  .welcome-row { align-items: flex-start; }
-  .stats { grid-template-columns: 1fr 1fr; }
-  .manual-scan { flex-direction: column; }
+function saveDB(db) {
+  fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2));
 }
+
+function makeId() {
+  return "ORD" + Date.now().toString(36).toUpperCase();
+}
+
+// AUTHENTICATION
+function studentOnly(req, res, next) {
+  if (!req.session.student) {
+    return res.status(401).json({ error: "Please login as student" });
+  }
+  next();
+}
+
+function adminOnly(req, res, next) {
+  if (!req.session.admin) {
+    return res.status(401).json({ error: "Admin login required" });
+  }
+  next();
+}
+
+// STATIC FILES
+app.use(express.static(__dirname));
+
+// SEPARATE WEB LINKS
+app.get("/", (req, res) => {
+  res.redirect("/student");
+});
+
+app.get("/student", (req, res) => {
+  res.sendFile(path.join(__dirname, "index.html"));
+});
+
+app.get("/admin", (req, res) => {
+  res.sendFile(path.join(__dirname, "index.html"));
+});
+
+// CONFIG
+app.get("/api/config", (req, res) => {
+  res.json({
+    merchantName: MERCHANT_NAME,
+    merchantUpiId: MERCHANT_UPI_ID
+  });
+});
+
+// MENU
+app.get("/api/menu", (req, res) => {
+  const db = loadDB();
+  res.json(db.menu || []);
+});
+
+// STUDENT LOGIN
+app.post("/api/student/login", (req, res) => {
+  const { name, usn } = req.body;
+
+  if (!name || !usn) {
+    return res.status(400).json({ error: "Name and USN required" });
+  }
+
+  const student = {
+    name: String(name).trim(),
+    usn: String(usn).trim().toUpperCase()
+  };
+
+  if (!student.name || !student.usn) {
+    return res.status(400).json({ error: "Enter valid details" });
+  }
+
+  delete req.session.admin;
+  req.session.student = student;
+
+  const db = loadDB();
+  db.users = db.users || [];
+
+  if (!db.users.some(user => user.usn === student.usn)) {
+    db.users.push(student);
+    saveDB(db);
+  }
+
+  res.json({ success: true, student });
+});
+
+// CURRENT STUDENT
+app.get("/api/student/me", (req, res) => {
+  res.json({ student: req.session.student || null });
+});
+
+// ADMIN LOGIN
+app.post("/api/admin/login", (req, res) => {
+  const { username, password } = req.body;
+
+  if (
+    username !== ADMIN_USER ||
+    password !== ADMIN_PASSWORD
+  ) {
+    return res.status(401).json({
+      error: "Invalid admin username or password"
+    });
+  }
+
+  delete req.session.student;
+  req.session.admin = true;
+
+  res.json({ success: true });
+});
+
+// CURRENT ADMIN
+app.get("/api/admin/me", (req, res) => {
+  res.json({ admin: !!req.session.admin });
+});
+
+// LOGOUT
+app.post("/api/logout", (req, res) => {
+  req.session.destroy(error => {
+    if (error) {
+      return res.status(500).json({ error: "Logout failed" });
+    }
+
+    res.clearCookie("connect.sid");
+    res.json({ success: true });
+  });
+});
+
+// CREATE ORDER
+app.post("/api/orders", studentOnly, async (req, res) => {
+  try {
+    const db = loadDB();
+    const requestedItems = req.body.items || [];
+    const paymentMethod = req.body.paymentMethod || "cash";
+
+    if (!requestedItems.length) {
+      return res.status(400).json({ error: "Cart is empty" });
+    }
+
+    if (!["upi", "cash"].includes(paymentMethod)) {
+      return res.status(400).json({ error: "Invalid payment method" });
+    }
+
+    const items = [];
+    let total = 0;
+
+    for (const requested of requestedItems) {
+      const item = (db.menu || []).find(
+        food => Number(food.id) === Number(requested.id)
+      );
+
+      const quantity = Number(requested.quantity);
+
+      if (
+        !item ||
+        !item.available ||
+        !Number.isInteger(quantity) ||
+        quantity < 1 ||
+        quantity > 50
+      ) {
+        return res.status(400).json({
+          error: "Invalid food item or quantity"
+        });
+      }
+
+      items.push({
+        id: item.id,
+        name: item.name,
+        price: Number(item.price),
+        quantity
+      });
+
+      total += Number(item.price) * quantity;
+    }
+
+    const order = {
+      id: makeId(),
+      studentName: req.session.student.name,
+      studentUsn: req.session.student.usn,
+      items,
+      total,
+      paymentMethod,
+      paymentStatus: paymentMethod === "upi"
+        ? "Awaiting UPI confirmation"
+        : "Pay on collection",
+      status: "Placed",
+      createdAt: new Date().toISOString()
+    };
+
+    db.orders = db.orders || [];
+    db.orders.unshift(order);
+    saveDB(db);
+
+    const pickupQr = await QRCode.toDataURL(order.id);
+
+    let upiQr = null;
+
+    if (paymentMethod === "upi") {
+      const upiLink =
+        "upi://pay?pa=" + encodeURIComponent(MERCHANT_UPI_ID) +
+        "&pn=" + encodeURIComponent(MERCHANT_NAME) +
+        "&am=" + encodeURIComponent(total.toFixed(2)) +
+        "&cu=INR&tn=" + encodeURIComponent(order.id);
+
+      upiQr = await QRCode.toDataURL(upiLink);
+    }
+
+    res.json({
+      success: true,
+      order,
+      pickupQr,
+      upiQr,
+      merchantUpiId: MERCHANT_UPI_ID
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Could not create order" });
+  }
+});
+
+// STUDENT ORDER HISTORY
+app.get("/api/orders/mine", studentOnly, (req, res) => {
+  const db = loadDB();
+
+  const orders = (db.orders || []).filter(
+    order => order.studentUsn === req.session.student.usn
+  );
+
+  res.json(orders);
+});
+
+// ADMIN ALL ORDERS
+app.get("/api/admin/orders", adminOnly, (req, res) => {
+  const db = loadDB();
+  res.json(db.orders || []);
+});
+
+// UPDATE ORDER STATUS
+app.post("/api/admin/orders/:id/status", adminOnly, (req, res) => {
+  const db = loadDB();
+
+  const order = (db.orders || []).find(
+    item => item.id === req.params.id
+  );
+
+  if (!order) {
+    return res.status(404).json({ error: "Order not found" });
+  }
+
+  const allowed = [
+    "Placed",
+    "Accepted",
+    "Preparing",
+    "Ready for Collection",
+    "Collected",
+    "Rejected"
+  ];
+
+  if (!allowed.includes(req.body.status)) {
+    return res.status(400).json({ error: "Invalid status" });
+  }
+
+  order.status = req.body.status;
+  saveDB(db);
+
+  res.json({ success: true, order });
+});
+
+// UPDATE PAYMENT STATUS
+app.post("/api/admin/orders/:id/payment", adminOnly, (req, res) => {
+  const db = loadDB();
+
+  const order = (db.orders || []).find(
+    item => item.id === req.params.id
+  );
+
+  if (!order) {
+    return res.status(404).json({ error: "Order not found" });
+  }
+
+  const allowed = [
+    "Awaiting UPI confirmation",
+    "Paid",
+    "Pay on collection",
+    "Payment not received"
+  ];
+
+  if (!allowed.includes(req.body.paymentStatus)) {
+    return res.status(400).json({ error: "Invalid payment status" });
+  }
+
+  order.paymentStatus = req.body.paymentStatus;
+  saveDB(db);
+
+  res.json({ success: true, order });
+});
+
+// SCAN PICKUP QR
+app.post("/api/admin/scan", adminOnly, (req, res) => {
+  const token = String(req.body.token || "").trim();
+
+  if (!token) {
+    return res.status(400).json({ error: "QR code is empty" });
+  }
+
+  const db = loadDB();
+
+  const order = (db.orders || []).find(
+    item => item.id === token
+  );
+
+  if (!order) {
+    return res.status(404).json({ error: "Order not found" });
+  }
+
+  if (order.status === "Collected") {
+    return res.status(400).json({
+      error: "This order is already collected"
+    });
+  }
+
+  if (order.status !== "Ready for Collection") {
+    return res.status(400).json({
+      error: "Order is not ready for collection yet"
+    });
+  }
+
+  if (
+    order.paymentMethod === "upi" &&
+    order.paymentStatus !== "Paid"
+  ) {
+    return res.status(400).json({
+      error: "Please verify payment before collection"
+    });
+  }
+
+  order.status = "Collected";
+  order.collectedAt = new Date().toISOString();
+
+  saveDB(db);
+
+  res.json({ success: true, order });
+});
+
+// API NOT FOUND
+app.use("/api", (req, res) => {
+  res.status(404).json({ error: "API route not found" });
+});
+
+// START SERVER
+app.listen(PORT, () => {
+  console.log("Smart College Canteen running on port " + PORT);
+});
+
