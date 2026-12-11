@@ -16,8 +16,7 @@
       "name": "Plain Dosa",
       "price": 30,
       "emoji": "🥞",
-      "image": "https://starchettinadindianrestaurant.com/cdn/shop/files/Plain_Dosa_-_STAR.png?v=1745203862&width=1500"
-
+      "image": "https://images.unsplash.com/photo-1630383249896-424e482df921",
       "description": "Crispy plain dosa",
       "category": "Breakfast",
       "available": true
@@ -37,7 +36,7 @@
       "name": "Vada",
       "price": 20,
       "emoji": "🍩",
-      "image": "https://images.unsplash.com/photo-1730191843435-073792ba22bc",
+      "image": "https://images.unsplash.com/photo-1601050690597-df0568f70950",
       "description": "Crispy medu vada",
       "category": "Breakfast",
       "available": true
@@ -87,7 +86,7 @@
       "name": "Veg Noodles",
       "price": 50,
       "emoji": "🍜",
-      "image": "https://images.unsplash.com/photo-1780493219430-c3e45cd17df8",
+      "image": "https://images.unsplash.com/photo-1569718212165-3a8278d5f624",
       "description": "Vegetable noodles",
       "category": "Fast Food",
       "available": true
@@ -107,7 +106,7 @@
       "name": "Samosa",
       "price": 15,
       "emoji": "🥟",
-      "image": "https://images.unsplash.com/photo-1772729996007-40bad08b3c40",
+      "image": "https://images.unsplash.com/photo-1601050690597-df0568f70950",
       "description": "Crispy samosa",
       "category": "Snacks",
       "available": true
@@ -117,7 +116,7 @@
       "name": "Pani Puri",
       "price": 30,
       "emoji": "🥣",
-      "image": "https://images.unsplash.com/photo-1781243680771-1fea4521e196",
+      "image": "https://images.unsplash.com/photo-1606491956689-2ea866880c84",
       "description": "Pani puri with spicy water",
       "category": "Snacks",
       "available": true
@@ -127,7 +126,7 @@
       "name": "Pav Bhaji",
       "price": 50,
       "emoji": "🍲",
-      "image": "https://images.unsplash.com/photo-1753357303396-704b5abe8945",
+      "image": "https://images.unsplash.com/photo-1606491956689-2ea866880c84",
       "description": "Mumbai style pav bhaji",
       "category": "Snacks",
       "available": true
