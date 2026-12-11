@@ -7,7 +7,7 @@
       "price": 40,
       "emoji": "🥞",
       "image": "https://images.unsplash.com/photo-1668236543090-82eba5ee5976",
-      "description": "Crispy dosa with potato masala",
+      "description": "Crispy dosa filled with potato masala",
       "category": "Breakfast",
       "available": true
     },
@@ -16,7 +16,7 @@
       "name": "Plain Dosa",
       "price": 30,
       "emoji": "🥞",
-      "image": "https://images.unsplash.com/photo-1630383249896-424e482df921",
+      "image": "https://media-assets.swiggy.com/swiggy/image/upload/fl_lossy,f_auto,q_auto/FOOD_CATALOG/IMAGES/CMS/2024/11/15/4e5ba5ea-9b21-4068-a49e-4b3f2e4efe73_999cc81d-725c-4885-be66-f9ad57dca250.jpg",
       "description": "Crispy plain dosa",
       "category": "Breakfast",
       "available": true
@@ -26,7 +26,7 @@
       "name": "Idli",
       "price": 25,
       "emoji": "🍘",
-      "image": "https://images.unsplash.com/photo-1589301760014-d929f3979dbc",
+      "image": "https://snapcalorie-webflow-website.s3.us-east-2.amazonaws.com/media/food_pics_v2/medium/three_small_idlis.jpg",
       "description": "Soft steamed idli with chutney",
       "category": "Breakfast",
       "available": true
@@ -36,7 +36,7 @@
       "name": "Medu Vada",
       "price": 20,
       "emoji": "🍩",
-      "image": "https://images.unsplash.com/photo-1601050690597-df0568f70950",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Medu%20Vada.JPG",
       "description": "Crispy medu vada",
       "category": "Breakfast",
       "available": true
@@ -86,7 +86,7 @@
       "name": "Veg Noodles",
       "price": 50,
       "emoji": "🍜",
-      "image": "https://images.unsplash.com/photo-1569718212165-3a8278d5f624",
+      "image": "https://media-assets.swiggy.com/swiggy/image/upload/fl_lossy,f_auto,q_auto/FOOD_CATALOG/IMAGES/CMS/2025/11/10/c00de345-c469-46d7-a4e5-a46d03c91fcf_42bbd38b-4d67-42df-872b-1cdac6ffc49d.jpg",
       "description": "Vegetable noodles",
       "category": "Fast Food",
       "available": true
@@ -116,7 +116,7 @@
       "name": "Pani Puri",
       "price": 30,
       "emoji": "🥣",
-      "image": "https://images.unsplash.com/photo-1606491956689-2ea866880c84",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Pani%20puri.jpg",
       "description": "Pani puri with spicy water",
       "category": "Snacks",
       "available": true
@@ -126,7 +126,7 @@
       "name": "Pav Bhaji",
       "price": 50,
       "emoji": "🍲",
-      "image": "https://images.unsplash.com/photo-1606491956689-2ea866880c84",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Pav%20Bhaji.jpg",
       "description": "Mumbai style pav bhaji",
       "category": "Snacks",
       "available": true
